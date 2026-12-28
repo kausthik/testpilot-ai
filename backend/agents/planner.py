@@ -1,10 +1,4 @@
-from langchain_ollama import ChatOllama
-
-
-llm = ChatOllama(
-    model="llama3.2:3b",
-    temperature=0
-)
+from agents.llm import llm
 
 
 def planner_agent(code: str) -> str:
@@ -26,7 +20,7 @@ Code:
 
 {code}
 
-Return a clear testing plan.
+Return a clear testing plan in at most 150 words.
 """
 
     response = llm.invoke(prompt)

@@ -1,71 +1,26 @@
-from langchain_ollama import ChatOllama
+from agents.llm import llm
 
 
-llm = ChatOllama(
-    model="llama3.2:3b",
-    temperature=0
-)
-
-
-def reviewer_agent(
-    code: str,
-    analysis: str,
-    test_cases: str,
-    security_report: str
-) -> str:
+def reviewer_agent(code: str, test_results: str) -> str:
 
     prompt = f"""
 You are the final quality reviewer for an AI software testing system.
 
-Your MOST IMPORTANT responsibility is detecting hallucinated or
-technically incorrect tests.
+The CODE is the source of truth. The tests below were really executed, so
+their PASSED and FAILED results are facts.
 
-The CODE is the source of truth.
+Write a review of at most 150 words that covers:
+1. For each FAILED test: is the expected value wrong, or does the code have a bug?
+2. Important behavior of the code that no test covers.
+3. Overall test quality: good, fair or poor.
 
-Review every generated test.
-
-For each problematic test identify:
-- Test
-- VALID or INVALID
-- Reason
-- Corrected test if INVALID
-
-Check specifically for:
-- Impossible exceptions
-- Incorrect expected outputs
-- Invented validation rules
-- Incorrect language semantics
-- Missing important edge cases
-- Tests unrelated to the code
-- Incorrect security findings
-
-Python reminders:
-- Integer arithmetic has arbitrary precision.
-- Normal integer addition does not raise OverflowError.
-- Float inputs are valid unless explicitly rejected.
-- NaN/infinity are valid floats.
-- TypeError depends on the actual operation and operand types.
-
-Then provide:
-
-1. VALID TESTS
-2. INVALID TESTS
-3. CORRECTED TESTS
-4. MISSING TESTS
-5. SECURITY REVIEW
-6. FINAL TEST QUALITY SUMMARY
+Do not invent tests, results or validation rules.
 
 CODE:
 {code}
 
-ANALYSIS:
-{analysis}
-
-GENERATED TEST CASES:
-{test_cases}
-
-SECURITY REPORT:
-{security_report}
+TEST RESULTS:
+{test_results}
 """
 
     response = llm.invoke(prompt)

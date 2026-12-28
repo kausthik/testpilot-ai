@@ -1,10 +1,4 @@
-from langchain_ollama import ChatOllama
-
-
-llm = ChatOllama(
-    model="llama3.2:3b",
-    temperature=0
-)
+from agents.llm import llm
 
 
 def analysis_agent(code: str) -> str:
@@ -47,7 +41,7 @@ For possible exceptions, explain WHY the code can produce them.
 CODE:
 {code}
 
-Return a concise, technically accurate analysis.
+Return a concise, technically accurate analysis in at most 150 words.
 """
 
     response = llm.invoke(prompt)

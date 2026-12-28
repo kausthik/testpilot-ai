@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TestPilot AI</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { margin: 0; }
+  label { display: block; font-weight: 600; margin: 1.5rem 0 .4rem; }
+  textarea, pre { box-sizing: border-box; width: 100%; font: 14px/1.5 ui-monospace, monospace; padding: .75rem; border: 1px solid #8888; border-radius: 6px; }
+  pre { overflow-x: auto; }
+  button { font: inherit; font-weight: 600; padding: .5rem 1rem; margin-top: .75rem; cursor: pointer; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  li { margin-bottom: .6rem; overflow-wrap: anywhere; }
+  code { font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>TestPilot AI</h1>
+<p>Paste Python functions to get tests that have really been run. Everything stays on this computer.</p>
+
+<form id="form">
+  <label for="code">Python code</label>
+  <textarea id="code" rows="12" maxlength="10000" required spellcheck="false">def divide(a, b):
+    if b == 0:
+        raise ValueError("b must not be zero")
+    return a / b</textarea>
+  <button id="submit">Generate tests</button>
+</form>
+<p id="status" role="status"></p>
+
+<main id="output" hidden>
+  <h2>Test results</h2>
+  <p id="summary"></p>
+  <ul id="results"></ul>
+  <h2>Test file (passing tests)</h2>
+  <pre id="file" tabindex="0"></pre>
+  <button id="download" type="button">Download test_generated.py</button>
+  <p>The sections below are written by a small AI model and can be wrong.</p>
+  <h2>Review</h2><div class="text" id="review"></div>
+  <h2>Security</h2><div class="text" id="security"></div>
+  <h2>Analysis</h2><div class="text" id="analysis"></div>
+  <h2>Test plan</h2><div class="text" id="plan"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("submit").disabled = true;
+  $("output").hidden = true;
+  $("status").textContent = "Five AI agents are working. This can take a minute or more…";
+  try {
+    const response = await fetch("/analyze", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({code: $("code").value}),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(typeof data.detail === "string" ? data.detail : "The server could not process this code.");
+    }
+    show(data);
+    $("status").textContent = "Done.";
+  } catch (error) {
+    $("status").textContent = "Error: " + error.message;
+  } finally {
+    $("submit").disabled = false;
+  }
+});
+
+function show(data) {
+  const passed = data.results.filter(test => test.passed).length;
+  $("summary").textContent = data.results.length
+    ? `${passed} of ${data.results.length} tests passed. A failed test means a bug in your code or a wrong guess by the AI, so check each one.`
+    : "The AI produced no usable tests. Try again or simplify the code.";
+  $("results").replaceChildren(...data.results.map(test => {
+    const item = document.createElement("li");
+    const call = document.createElement("code");
+    call.textContent = `${test.call} → ${test.expected}`;
+    item.append(test.passed ? "✅ Passed: " : "❌ Failed: ", call);
+    if (test.error) item.append(document.createElement("br"), test.error);
+    return item;
+  }));
+  // textContent only: model output is untrusted and must never become HTML.
+  for (const key of ["review", "security", "analysis", "plan"]) $(key).textContent = data[key];
+  $("file").textContent = data.validated_tests;
+  $("download").hidden = !passed;
+  $("output").hidden = false;
+}
+
+$("download").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([$("file").textContent], {type: "text/x-python"}));
+  link.download = "test_generated.py";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+</script>
+</body>
+</html>

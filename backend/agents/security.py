@@ -1,10 +1,4 @@
-from langchain_ollama import ChatOllama
-
-
-llm = ChatOllama(
-    model="llama3.2:3b",
-    temperature=0
-)
+from agents.llm import llm
 
 
 def security_agent(code: str) -> str:
@@ -28,6 +22,9 @@ For each finding provide:
 - Vulnerability
 - Explanation
 - Suggested mitigation
+
+Report only issues you can point to in the code. If there are none, reply
+exactly "No security issues found." Use at most 150 words.
 
 Code:
 
